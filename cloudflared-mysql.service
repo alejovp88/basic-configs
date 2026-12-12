@@ -1,0 +1,18 @@
+# set this file in /etc/systemd/system/
+[Unit]
+Description=Cloudflare Tunnel MySQL Client Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/cloudflared-mysql.env
+ExecStart=/usr/local/bin/cloudflared access tcp --hostname ${CF_HOSTNAME} --url ${CF_LOCAL_URL} --service-token-id ${CF_TOKEN_ID} --service-token-secret ${CF_TOKEN_SECRET}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# enable the script
+#sudo systemctl daemon-reload
+#sudo systemctl enable --now cloudflared-mysql
