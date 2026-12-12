@@ -1,4 +1,6 @@
-CF_HOSTNAME=https://yourdomain.com
+- Create a restricted environment file at /etc/cloudflared-mysql.env:iniCF_HOSTNAME=https://yourdomain.com
 CF_LOCAL_URL=127.0.0.1:3307
 CF_TOKEN_ID=your_client_id.access
 CF_TOKEN_SECRET=your_client_secret
+- secure de file
+sudo chmod 600 /etc/cloudflared-mysql.env
