@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/cloudflared-mysql.env
-ExecStart=/usr/local/bin/cloudflared access tcp --hostname ${CF_HOSTNAME} --url ${CF_LOCAL_URL} --service-token-id ${CF_TOKEN_ID} --service-token-secret ${CF_TOKEN_SECRET}
+ExecStart=${CF_PATH}/cloudflared access tcp --hostname ${CF_HOSTNAME} --url ${CF_LOCAL_URL} --service-token-id ${CF_TOKEN_ID} --service-token-secret ${CF_TOKEN_SECRET}
 Restart=always
 RestartSec=5
 
