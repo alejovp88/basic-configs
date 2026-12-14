@@ -1,0 +1,42 @@
+sudo pacman -S --needed cloudflared
+
+# Token: kept private, readable only by you
+cat > ~/.config/claude-proxy.env <<'EOF'
+TUNNEL_SERVICE_TOKEN_ID=xxxxxxxx.access
+TUNNEL_SERVICE_TOKEN_SECRET=yyyyyyyy
+EOF
+chmod 600 ~/.config/claude-proxy.env
+
+# systemd user service
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/claude-proxy.service <<'EOF'
+[Unit]
+Description=Cloudflare Access TCP tunnel to Claude proxy
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/claude-proxy.env
+ExecStart=/usr/bin/cloudflared access tcp \
+  --hostname claude-proxy.yourdomain.com \
+  --url 127.0.0.1:3128 \
+  --service-token-id ${TUNNEL_SERVICE_TOKEN_ID} \
+  --service-token-secret ${TUNNEL_SERVICE_TOKEN_SECRET}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+systemctl --user daemon-reload
+systemctl --user enable --now claude-proxy
+
+Then add the proxy to ~/.claude/settings.json. If the file already has an "env" block, merge this into it:
+{
+  "env": { "HTTPS_PROXY": "http://127.0.0.1:3128" }
+}
+
+Test it:
+systemctl --user status claude-proxy                            # should be active (running)
+curl -x http://127.0.0.1:3128 -sI https://api.anthropic.com | head -1
+claude
