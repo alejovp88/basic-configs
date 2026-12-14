@@ -40,3 +40,37 @@ Test it:
 systemctl --user status claude-proxy                            # should be active (running)
 curl -x http://127.0.0.1:3128 -sI https://api.anthropic.com | head -1
 claude
+
+-- ID: ed402467-a483-46d2-b557-cafe3137a0bd
+PROXY
+1. Download Squid for Windows from Diladele (squid.diladele.com) and install it. It installs as a Windows service called squidsrv.
+2. Replace the contents of C:\Squid\etc\squid\squid.conf with this. You can also open the file from the Squid tray icon → Open Squid Configuration.
+acl localnet src LAN_SUBNET
+acl SSL_ports port 443
+acl CONNECT method CONNECT
+acl claude dstdomain .anthropic.com .claude.ai .claude.com
+
+http_access allow localnet CONNECT SSL_ports claude
+http_access deny all
+
+http_port VM_IP:3128
+cache deny all
+dns_nameservers 1.1.1.1 8.8.8.8
+   A leading dot (.anthropic.com) matches both the domain itself and all its subdomains.
+3. Restart the service in an admin PowerShell:
+Restart-Service squidsrv
+4. Keep the firewall rule from before (port 3128, LAN only). If the installer created its own rule that allows any address, delete it.
+5. Run the same test from the LAN:
+curl -x http://VM_IP:3128 -sI https://api.anthropic.com | head -1
+   If the test fails or a domain is blocked, check C:\Squid\var\log\squid\access.log. Blocked requests show up as TCP_DENIED.
+
+Squid listens on the same port, so the Cloudflare and laptop setup doesn't change at all.
+
+Things to watch for
+
+- Browser login: when you run /login, Claude Code opens claude.ai in your browser, and the browser doesn't use HTTPS_PROXY. If your browser can't reach claude.ai directly, start it through the proxy just for the login, for example chromium --proxy-server=http://127.0.0.1:3128.
+- The curl test fails:
+  - websocket: bad handshake or 403 errors in journalctl --user -u claude-proxy: the Access policy or the service token is wrong.
+  - Connection refused or a timeout: test from the LAN (Part 1) to narrow it down. The usual causes are the firewall rule, 3proxy listening on the wrong IP, or the Hotspot Shield kill switch blocking LAN connections.
+  - Entries in C:\3proxy\logs showing denied requests: Claude Code needed a domain that isn't in the allowlist. Add it to the allow line and restart the 3proxy service.
+- Reboot order: 3proxy can start before Hotspot Shield connects. The kill switch covers that gap, so nothing leaks while the VPN is down. Claude requests will just fail for those few seconds.
